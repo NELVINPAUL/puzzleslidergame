@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Puzzle Slider Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px;
+            color: white;
+        }
+
+        .container {
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 1.8em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .instructions {
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 12px;
+            margin-bottom: 15px;
+            cursor: pointer;
+        }
+
+        .instructions-header {
+            font-size: 1em;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+        }
+
+        .instructions-content {
+            margin-top: 10px;
+            line-height: 1.5;
+            font-size: 0.85em;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .instructions-content.active {
+            max-height: 500px;
+        }
+
+        .instructions-content ul {
+            margin: 8px 0 8px 20px;
+        }
+
+        .instructions-content li {
+            margin: 4px 0;
+        }
+
+        .instructions-content strong {
+            color: #ffd700;
+        }
+
+        .ai-indicator {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            padding: 8px 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.9em;
+            display: none;
+            animation: pulse 2s infinite;
+        }
+
+        .ai-indicator.active {
+            display: block;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .challenge-banner {
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 12px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.95em;
+            display: none;
+        }
+
+        .challenge-banner.active {
+            display: block;
+        }
+
+        .challenge-banner.time-challenge {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        }
+
+        .challenge-banner.move-challenge {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .challenge-banner.free-play {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        }
+
+        .game-info {
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 12px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .info-item {
+            text-align: center;
+            flex: 1;
+            min-width: 70px;
+        }
+
+        .info-label {
+            font-size: 0.8em;
+            opacity: 0.9;
+        }
+
+        .info-value {
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-top: 3px;
+        }
+
+        .game-board {
+            background: rgba(255,255,255,0.3);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 12px;
+            margin-bottom: 15px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+
+        .grid {
+            display: grid;
+            gap: 4px;
+            margin-bottom: 12px;
+            aspect-ratio: 1;
+            max-height: 60vh;
+            width: 100%;
+        }
+
+        .tile {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 3px 5px rgba(0,0,0,0.2);
+            user-select: none;
+            aspect-ratio: 1;
+            font-size: 1em;
+            min-height: 15px;
+        }
+
+        .tile:active {
+            transform: scale(0.95);
+        }
+
+        .tile.empty {
+            background: rgba(255,255,255,0.1);
+            cursor: default;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        button {
+            flex: 1;
+            padding: 10px 15px;
+            font-size: 0.9em;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            color: white;
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: white;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .level-selector {
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 12px;
+            margin-bottom: 15px;
+            max-height: 180px;
+            overflow-y: auto;
+        }
+
+        .level-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(45px, 1fr));
+            gap: 6px;
+        }
+
+        .level-btn {
+            padding: 8px;
+            font-size: 0.85em;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.3);
+            border: 2px solid transparent;
+        }
+
+        .level-btn.completed {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            border-color: #2ecc71;
+        }
+
+        .level-btn.current {
+            border-color: #f5576c;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .level-btn.locked {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 25px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 85%;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+
+        .modal-content h2 {
+            margin-bottom: 12px;
+            font-size: 1.8em;
+        }
+
+        .modal-content p {
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .stats {
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            border-radius: 10px;
+            padding: 12px;
+            margin-top: 10px;
+            font-size: 0.95em;
+        }
+
+        @keyframes starPop {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+        }
+
+        .footer {
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center;
+            margin-top: 15px;
+            font-size: 0.85em;
+            opacity: 0.9;
+        }
+
+        .footer strong {
+            color: #ffd700;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧩 Puzzle Slider Game</h1>
+        
+        <div class="instructions">
+            <div class="instructions-header" onclick="toggleInstructions()">
+                📖 How to Play <span id="toggleIcon">▼</span>
+            </div>
+            <div class="instructions-content" id="instructionsContent">
+                <p><strong>Goal:</strong> Arrange tiles in order from 1 to highest number.</p>
+                <p><strong>Controls:</strong> Tap tiles next to empty space to slide them.</p>
+                <p><strong>Challenge Types:</strong></p>
+                <ul>
+                    <li>⏱️ <strong>Time:</strong> Beat the clock!</li>
+                    <li>🎯 <strong>Moves:</strong> Limited moves!</li>
+                    <li>🆓 <strong>Free:</strong> No limits!</li>
+                </ul>
+                <p><strong>AI:</strong> Levels 10+ use AI for harder puzzles!</p>
+                <p><strong>Progress:</strong> Beat each level to unlock next!</p>
+            </div>
+        </div>
+
+        <div class="ai-indicator" id="aiIndicator">
+            🤖 AI Enhanced - Harder Puzzle!
+        </div>
+        
+        <div class="game-info">
+            <div class="info-item">
+                <div class="info-label">Level</div>
+                <div class="info-value" id="levelDisplay">1</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label" id="challengeLabel">Moves</div>
+                <div class="info-value" id="movesDisplay">0</div>
+            </div>
+            <div class="info-item" id="timerItem" style="display: none;">
+                <div class="info-label">Time</div>
+                <div class="info-value" id="timerDisplay">0:00</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Best</div>
+                <div class="info-value" id="bestDisplay">-</div>
+            </div>
+        </div>
+
+        <div class="challenge-banner" id="challengeBanner"></div>
+
+        <div class="game-board">
+            <div class="grid" id="gameGrid"></div>
+            <div class="controls">
+                <button class="btn-warning" onclick="game.shuffle()">Shuffle</button>
+                <button class="btn-primary" onclick="game.reset()">Reset</button>
+                <button class="btn-success" onclick="game.nextLevel()">Next</button>
+            </div>
+        </div>
+
+        <div class="level-selector">
+            <div class="level-grid" id="levelGrid"></div>
+        </div>
+
+        <div class="footer">
+            Made by <strong>Mitochondria is the Power House of the Cell</strong>
+        </div>
+    </div>
+
+    <div class="modal" id="winModal">
+        <div class="modal-content">
+            <h2 id="modalTitle">🎉 Level Complete!</h2>
+            <p id="winMessage"></p>
+            <div class="stats" id="winStats"></div>
+            <button class="btn-success" onclick="game.closeModal()">Continue</button>
+        </div>
+    </div>
+
+    <script>
+        function toggleInstructions() {
+            const content = document.getElementById('instructionsContent');
+            const icon = document.getElementById('toggleIcon');
+            content.classList.toggle('active');
+            icon.textContent = content.classList.contains('active') ? '▲' : '▼';
+        }
+
+        class PuzzleGame {
+            constructor() {
+                this.currentLevel = 1;
+                this.moves = 0;
+                this.tiles = [];
+                this.emptyPos = 0;
+                this.levels = this.generateLevels();
+                this.completedLevels = this.loadProgress();
+                this.bestScores = this.loadBestScores();
+                this.timer = 0;
+                this.timerInterval = null;
+                this.gameStarted = false;
+                this.gameOver = false;
+                
+                this.init();
+            }
+
+            generateLevels() {
+                const levels = [];
+                
+                for (let i = 1; i <= 50; i++) {
+                    const gridSize = 2 + i;
+                    let difficulty, challengeType, constraint;
+                    
+                    if (gridSize <= 5) difficulty = 'Easy';
+                    else if (gridSize <= 10) difficulty = 'Medium';
+                    else if (gridSize <= 20) difficulty = 'Hard';
+                    else if (gridSize <= 35) difficulty = 'Expert';
+                    else difficulty = 'Insane';
+                    
+                    const cyclePosition = i % 6;
+                    
+                    if (cyclePosition === 1 || cyclePosition === 2) {
+                        challengeType = 'free';
+                        constraint = null;
+                    } else if (cyclePosition === 3 || cyclePosition === 4) {
+                        challengeType = 'moves';
+                        constraint = Math.floor(gridSize * gridSize * 1.5 + i * 5);
+                    } else {
+                        challengeType = 'time';
+                        constraint = Math.floor(30 + gridSize * 8 + i * 2);
+                    }
+                    
+                    const shuffles = 10 + i * 3 + gridSize * 2;
+                    const useAI = i >= 10;
+                    
+                    levels.push({
+                        level: i,
+                        size: gridSize,
+                        difficulty: difficulty,
+                        shuffles: shuffles,
+                        challengeType: challengeType,
+                        constraint: constraint,
+                        useAI: useAI
+                    });
+                }
+                
+                return levels;
+            }
+
+            init() {
+                this.renderLevelSelector();
+                this.loadLevel(this.currentLevel);
+            }
+
+            loadLevel(level) {
+                this.currentLevel = level;
+                const levelData = this.levels[level - 1];
+                this.size = levelData.size;
+                this.moves = 0;
+                this.timer = 0;
+                this.gameStarted = false;
+                this.gameOver = false;
+                
+                this.stopTimer();
+                this.updateDisplay();
+                this.updateChallengeBanner(levelData);
+                this.createGrid();
+                this.shuffle(levelData.shuffles, levelData.useAI);
+                
+                const aiIndicator = document.getElementById('aiIndicator');
+                if (levelData.useAI) {
+                    aiIndicator.classList.add('active');
+                } else {
+                    aiIndicator.classList.remove('active');
+                }
+            }
+
+            createGrid() {
+                const grid = document.getElementById('gameGrid');
+                grid.style.gridTemplateColumns = 'repeat(' + this.size + ', 1fr)';
+                grid.innerHTML = '';
+                
+                const total = this.size * this.size;
+                this.tiles = [];
+                for (let i = 0; i < total; i++) {
+                    this.tiles.push(i);
+                }
+                this.emptyPos = total - 1;
+                
+                this.renderGrid();
+            }
+
+            renderGrid() {
+                const grid = document.getElementById('gameGrid');
+                grid.innerHTML = '';
+                
+                const total = this.size * this.size;
+                for (let i = 0; i < this.tiles.length; i++) {
+                    const value = this.tiles[i];
+                    const tile = document.createElement('div');
+                    tile.className = value === total - 1 ? 'tile empty' : 'tile';
+                    tile.textContent = value === total - 1 ? '' : (value + 1);
+                    tile.setAttribute('data-index', i);
+                    
+                    const self = this;
+                    tile.onclick = function() {
+                        const idx = parseInt(this.getAttribute('data-index'));
+                        self.moveTile(idx);
+                    };
+                    
+                    grid.appendChild(tile);
+                }
+            }
+
+            updateChallengeBanner(levelData) {
+                const banner = document.getElementById('challengeBanner');
+                const timerItem = document.getElementById('timerItem');
+                const challengeLabel = document.getElementById('challengeLabel');
+                
+                banner.className = 'challenge-banner active';
+                
+                if (levelData.challengeType === 'time') {
+                    banner.classList.add('time-challenge');
+                    banner.innerHTML = '⏱️ <strong>Time Challenge:</strong> ' + levelData.constraint + ' seconds!';
+                    timerItem.style.display = 'block';
+                    challengeLabel.textContent = 'Moves';
+                } else if (levelData.challengeType === 'moves') {
+                    banner.classList.add('move-challenge');
+                    banner.innerHTML = '🎯 <strong>Move Challenge:</strong> ' + levelData.constraint + ' moves max!';
+                    timerItem.style.display = 'none';
+                    challengeLabel.textContent = 'Moves';
+                } else {
+                    banner.classList.add('free-play');
+                    banner.innerHTML = '🆓 <strong>Free Play:</strong> No limits!';
+                    timerItem.style.display = 'none';
+                    challengeLabel.textContent = 'Moves';
+                }
+            }
+
+            canMove(pos) {
+                const row = Math.floor(pos / this.size);
+                const col = pos % this.size;
+                const emptyRow = Math.floor(this.emptyPos / this.size);
+                const emptyCol = this.emptyPos % this.size;
+                
+                return (row === emptyRow && Math.abs(col - emptyCol) === 1) ||
+                       (col === emptyCol && Math.abs(row - emptyRow) === 1);
+            }
+
+            moveTile(pos) {
+                if (this.gameOver || !this.canMove(pos)) return;
+                
+                if (!this.gameStarted) {
+                    this.gameStarted = true;
+                    this.startTimer();
+                }
+                
+                const temp = this.tiles[pos];
+                this.tiles[pos] = this.tiles[this.emptyPos];
+                this.tiles[this.emptyPos] = temp;
+                this.emptyPos = pos;
+                this.moves++;
+                
+                this.renderGrid();
+                this.updateDisplay();
+                
+                const levelData = this.levels[this.currentLevel - 1];
+                if (levelData.challengeType === 'moves' && this.moves > levelData.constraint) {
+                    this.gameFailed();
+                    return;
+                }
+                
+                if (this.checkWin()) {
+                    const self = this;
+                    setTimeout(function() { self.win(); }, 300);
+                }
+            }
+
+            shuffle(moves, useAI) {
+                const shuffleMoves = moves || this.levels[this.currentLevel - 1].shuffles;
+                
+                if (useAI && this.size <= 8) {
+                    this.aiEnhancedShuffle(shuffleMoves);
+                } else {
+                    this.randomShuffle(shuffleMoves);
+                }
+                
+                this.moves = 0;
+                this.renderGrid();
+                this.updateDisplay();
+            }
+
+            randomShuffle(shuffleMoves) {
+                for (let i = 0; i < shuffleMoves; i++) {
+                    const validMoves = this.getValidMoves();
+                    const randomMove = validMoves[Math.floor(Math.random() * validMoves.length)];
+                    
+                    const temp = this.tiles[randomMove];
+                    this.tiles[randomMove] = this.tiles[this.emptyPos];
+                    this.tiles[this.emptyPos] = temp;
+                    this.emptyPos = randomMove;
+                }
+            }
+
+            aiEnhancedShuffle(shuffleMoves) {
+                this.randomShuffle(Math.floor(shuffleMoves / 2));
+                
+                for (let i = 0; i < Math.floor(shuffleMoves / 2); i++) {
+                    const validMoves = this.getValidMoves();
+                    let worstMove = validMoves[0];
+                    let worstScore = -999999;
+                    
+                    for (let j = 0; j < validMoves.length; j++) {
+                        const move = validMoves[j];
+                        const tempTiles = this.tiles.slice();
+                        const tempEmpty = this.emptyPos;
+                        
+                        const temp = this.tiles[move];
+                        this.tiles[move] = this.tiles[this.emptyPos];
+                        this.tiles[this.emptyPos] = temp;
+                        this.emptyPos = move;
+                        
+                        const score = this.evaluatePosition();
+                        
+                        if (score > worstScore) {
+                            worstScore = score;
+                            worstMove = move;
+                        }
+                        
+                        this.tiles = tempTiles;
+                        this.emptyPos = tempEmpty;
+                    }
+                    
+                    const temp = this.tiles[worstMove];
+                    this.tiles[worstMove] = this.tiles[this.emptyPos];
+                    this.tiles[this.emptyPos] = temp;
+                    this.emptyPos = worstMove;
+                }
+            }
+
+            evaluatePosition() {
+                let totalDistance = 0;
+                const total = this.size * this.size;
+                
+                for (let i = 0; i < this.tiles.length; i++) {
+                    if (this.tiles[i] === total - 1) continue;
+                    
+                    const currentRow = Math.floor(i / this.size);
+                    const currentCol = i % this.size;
+                    const targetRow = Math.floor(this.tiles[i] / this.size);
+                    const targetCol = this.tiles[i] % this.size;
+                    
+                    totalDistance += Math.abs(currentRow - targetRow) + Math.abs(currentCol - targetCol);
+                }
+                
+                totalDistance += this.countLinearConflicts();
+                
+                return totalDistance;
+            }
+
+            countLinearConflicts() {
+                let conflicts = 0;
+                const total = this.size * this.size;
+                
+                for (let row = 0; row < this.size; row++) {
+                    for (let col = 0; col < this.size - 1; col++) {
+                        const pos1 = row * this.size + col;
+                        const tile1 = this.tiles[pos1];
+                        
+                        if (tile1 === total - 1) continue;
+                        if (Math.floor(tile1 / this.size) !== row) continue;
+                        
+                        for (let col2 = col + 1; col2 < this.size; col2++) {
+                            const pos2 = row * this.size + col2;
+                            const tile2 = this.tiles[pos2];
+                            
+                            if (tile2 === total - 1) continue;
+                            if (Math.floor(tile2 / this.size) !== row) continue;
+                            
+                            if (tile1 > tile2) conflicts++;
+                        }
+                    }
+                }
+                
+                for (let col = 0; col < this.size; col++) {
+                    for (let row = 0; row < this.size - 1; row++) {
+                        const pos1 = row * this.size + col;
+                        const tile1 = this.tiles[pos1];
+                        
+                        if (tile1 === total - 1) continue;
+                        if (tile1 % this.size !== col) continue;
+                        
+                        for (let row2 = row + 1; row2 < this.size; row2++) {
+                            const pos2 = row2 * this.size + col;
+                            const tile2 = this.tiles[pos2];
+                            
+                            if (tile2 === total - 1) continue;
+                            if (tile2 % this.size !== col) continue;
+                            
+                            if (tile1 > tile2) conflicts++;
+                        }
+                    }
+                }
+                
+                return conflicts * 2;
+            }
+
+            getValidMoves() {
+                const moves = [];
+                const row = Math.floor(this.emptyPos / this.size);
+                const col = this.emptyPos % this.size;
+                
+                if (row > 0) moves.push(this.emptyPos - this.size);
+                if (row < this.size - 1) moves.push(this.emptyPos + this.size);
+                if (col > 0) moves.push(this.emptyPos - 1);
+                if (col < this.size - 1) moves.push(this.emptyPos + 1);
+                
+                return moves;
+            }
+
+            checkWin() {
+                for (let i = 0; i < this.tiles.length; i++) {
+                    if (this.tiles[i] !== i) return false;
+                }
+                return true;
+            }
+
+            startTimer() {
+                if (this.timerInterval) return;
+                
+                const levelData = this.levels[this.currentLevel - 1];
+                if (levelData.challengeType !== 'time') return;
+                
+                const self = this;
+                this.timerInterval = setInterval(function() {
+                    self.timer++;
+                    self.updateTimerDisplay();
+                    
+                    if (self.timer >= levelData.constraint) {
+                        self.gameFailed();
+                    }
+                }, 1000);
+            }
+
+            stopTimer() {
+                if (this.timerInterval) {
+                    clearInterval(this.timerInterval);
+                    this.timerInterval = null;
+                }
+            }
+
+            updateTimerDisplay() {
+                const minutes = Math.floor(this.timer / 60);
+                const seconds = this.timer % 60;
+                const secStr = seconds < 10 ? '0' + seconds : '' + seconds;
+                document.getElementById('timerDisplay').textContent = minutes + ':' + secStr;
+            }
+
+            gameFailed() {
+                this.gameOver = true;
+                this.stopTimer();
+                
+                const levelData = this.levels[this.currentLevel - 1];
+                let message = '';
+                
+                if (levelData.challengeType === 'time') {
+                    message = '⏰ Time\'s up!';
+                } else if (levelData.challengeType === 'moves') {
+                    message = '🎯 Out of moves!';
+                }
+                
+                document.getElementById('modalTitle').textContent = '😔 Try Again';
+                document.getElementById('winMessage').innerHTML = '<p>' + message + '</p>';
+                document.getElementById('winStats').innerHTML = '<p>Moves: ' + this.moves + '</p>';
+                document.getElementById('winModal').classList.add('active');
+            }
+
+            win() {
+                this.gameOver = true;
+                this.stopTimer();
+                
+                const levelData = this.levels[this.currentLevel - 1];
+                const bestScore = this.bestScores[this.currentLevel] || 999999;
+                const isNewBest = this.moves < bestScore;
+                
+                if (isNewBest) {
+                    this.bestScores[this.currentLevel] = this.moves;
+                    this.saveBestScores();
+                }
+                
+                const found = false;
+                for (let i = 0; i < this.completedLevels.length; i++) {
+                    if (this.completedLevels[i] === this.currentLevel) {
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found) {
+                    this.completedLevels.push(this.currentLevel);
+                    this.saveProgress();
+                }
+                
+                let stars = 1;
+                if (levelData.challengeType === 'moves') {
+                    const moveEfficiency = this.moves / levelData.constraint;
+                    stars = moveEfficiency <= 0.5 ? 3 : moveEfficiency <= 0.75 ? 2 : 1;
+                } else if (levelData.challengeType === 'time') {
+                    const timeEfficiency = this.timer / levelData.constraint;
+                    stars = timeEfficiency <= 0.5 ? 3 : timeEfficiency <= 0.75 ? 2 : 1;
+                } else {
+                    stars = this.moves <= levelData.shuffles / 2 ? 3 : 
+                            this.moves <= levelData.shuffles ? 2 : 1;
+                }
+                
+                let starStr = '';
+                for (let i = 0; i < stars; i++) starStr += '⭐';
+                
+                document.getElementById('modalTitle').textContent = '🎉 Level Complete!';
+                document.getElementById('winMessage').innerHTML = 
+                    '<div style="font-size:2em">' + starStr + '</div>' +
+                    '<p>' + levelData.difficulty + '</p>';
+                
+                let statsHTML = '<p>Moves: ' + this.moves + '</p>';
+                if (levelData.challengeType === 'time') {
+                    statsHTML += '<p>Time: ' + this.timer + 's</p>';
+                }
+                if (isNewBest) {
+                    statsHTML += '<p style="color: #43e97b;">🏆 New Best!</p>';
+                }
+                
+                document.getElementById('winStats').innerHTML = statsHTML;
+                document.getElementById('winModal').classList.add('active');
+                this.renderLevelSelector();
+                
+                if (this.currentLevel < 50) {
+                    const self = this;
+                    setTimeout(function() {
+                        self.closeModal();
+                        self.loadLevel(self.currentLevel + 1);
+                    }, 2000);
+                }
+            }
+
+            closeModal() {
+                document.getElementById('winModal').classList.remove('active');
+            }
+
+            reset() {
+                this.loadLevel(this.currentLevel);
+            }
+
+            nextLevel() {
+                let canAdvance = false;
+                for (let i = 0; i < this.completedLevels.length; i++) {
+                    if (this.completedLevels[i] === this.currentLevel) {
+                        canAdvance = true;
+                        break;
+                    }
+                }
+                
+                if (this.currentLevel < 50 && canAdvance) {
+                    this.loadLevel(this.currentLevel + 1);
+                } else if (!canAdvance) {
+                    alert('Complete current level first!');
+                }
+            }
+
+            updateDisplay() {
+                document.getElementById('levelDisplay').textContent = this.currentLevel;
+                document.getElementById('movesDisplay').textContent = this.moves;
+                document.getElementById('bestDisplay').textContent = 
+                    this.bestScores[this.currentLevel] || '-';
+                
+                const levelData = this.levels[this.currentLevel - 1];
+                if (levelData.challengeType === 'time') {
+                    this.updateTimerDisplay();
+                }
+            }
+
+            renderLevelSelector() {
+                const grid = document.getElementById('levelGrid');
+                grid.innerHTML = '';
+                
+                for (let i = 0; i < this.levels.length; i++) {
+                    const levelData = this.levels[i];
+                    const btn = document.createElement('button');
+                    btn.className = 'level-btn';
+                    btn.textContent = levelData.level;
+                    
+                    let isCompleted = false;
+                    for (let j = 0; j < this.completedLevels.length; j++) {
+                        if (this.completedLevels[j] === levelData.level) {
+                            isCompleted = true;
+                            break;
+                        }
+                    }
+                    
+                    let isPrevCompleted = levelData.level === 1;
+                    for (let j = 0; j < this.completedLevels.length; j++) {
+                        if (this.completedLevels[j] === levelData.level - 1) {
+                            isPrevCompleted = true;
+                            break;
+                        }
+                    }
+                    
+                    const isUnlocked = levelData.level === 1 || isPrevCompleted;
+                    const isCurrent = levelData.level === this.currentLevel;
+                    const canAccess = isCompleted || (isUnlocked && isCurrent);
+                    
+                    if (isCompleted) {
+                        btn.classList.add('completed');
+                    }
+                    if (isCurrent) {
+                        btn.classList.add('current');
+                    }
+                    if (!canAccess && !isCurrent) {
+                        btn.classList.add('locked');
+                        btn.disabled = true;
+                    } else if (!isCompleted && !isCurrent && isUnlocked) {
+                        btn.classList.add('locked');
+                        btn.disabled = true;
+                    }
+                    
+                    const self = this;
+                    const level = levelData.level;
+                    btn.onclick = function() {
+                        if (canAccess) {
+                            self.loadLevel(level);
+                        }
+                    };
+                    
+                    grid.appendChild(btn);
+                }
+            }
+
+            saveProgress() {
+                try {
+                    localStorage.setItem('puzzleProgress', JSON.stringify(this.completedLevels));
+                } catch(e) {
+                    // localStorage not available
+                }
+            }
+
+            loadProgress() {
+                try {
+                    const saved = localStorage.getItem('puzzleProgress');
+                    return saved ? JSON.parse(saved) : [];
+                } catch(e) {
+                    return [];
+                }
+            }
+
+            saveBestScores() {
+                try {
+                    localStorage.setItem('puzzleBestScores', JSON.stringify(this.bestScores));
+                } catch(e) {
+                    // localStorage not available
+                }
+            }
+
+            loadBestScores() {
+                try {
+                    const saved = localStorage.getItem('puzzleBestScores');
+                    return saved ? JSON.parse(saved) : {};
+                } catch(e) {
+                    return {};
+                }
+            }
+        }
+
+        var game;
+        window.onload = function() {
+            game = new PuzzleGame();
+        };
+    </script>
+</body>
+</html>
